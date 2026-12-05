@@ -1,4 +1,6 @@
 ﻿using System;
+using System.IO;
+using System.IO.Compression;
 using Xunit;
 
 [assembly: CaptureConsole]
@@ -350,5 +352,38 @@ public class CustomTests
 
 		// but when accessed as a string, we get a normalized string
 		Assert.Equal("1.5E-06",  reader.GetString(1));
+	}
+
+	[Fact]
+	public void Date1904True()
+	{
+		// LibreOffice writes date1904="true" where Excel writes "1"
+		using var ms = new MemoryStream();
+		using (var fs = File.OpenRead("Data/Date1904.xlsx"))
+		{
+			fs.CopyTo(ms);
+		}
+		using (var zip = new ZipArchive(ms, ZipArchiveMode.Update, true))
+		{
+			var entry = zip.GetEntry("xl/workbook.xml");
+			string xml;
+			using (var r = new StreamReader(entry.Open()))
+			{
+				xml = r.ReadToEnd();
+			}
+			Assert.Contains("date1904=\"1\"", xml);
+			entry.Delete();
+			using var w = new StreamWriter(zip.CreateEntry("xl/workbook.xml").Open());
+			w.Write(xml.Replace("date1904=\"1\"", "date1904=\"true\""));
+		}
+		ms.Seek(0, SeekOrigin.Begin);
+
+		using var edr = ExcelDataReader.Create(ms, ExcelWorkbookType.ExcelXml);
+		for (int i = 0; i < 11; i++)
+		{
+			Assert.True(edr.Read());
+		}
+		Assert.Equal(45678d, edr.GetDouble(0));
+		Assert.Equal(new DateTime(2029, 1, 22), edr.GetDateTime(0));
 	}
 }

@@ -81,7 +81,9 @@ sealed partial class XlsxWorkbookReader : ExcelDataReader
 			nsm.AddNamespace("x", ns);
 			var nodes = doc.SelectNodes("/x:workbook/x:sheets/x:sheet", nsm);
 			var prNode = doc.SelectSingleNode("/x:workbook/x:workbookPr", nsm);
-			if (prNode?.Attributes?["date1904"]?.Value == "1")
+			// xsd:boolean, Excel writes "1", LibreOffice writes "true"
+			var date1904 = prNode?.Attributes?["date1904"]?.Value;
+			if (date1904 == "1" || date1904 == "true")
 			{
 				this.dateMode = DateMode.Mode1904;
 			}
