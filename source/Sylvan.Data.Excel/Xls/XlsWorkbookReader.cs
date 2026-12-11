@@ -413,22 +413,21 @@ sealed partial class XlsWorkbookReader : ExcelDataReader
 		var colIdx = reader.ReadUInt16();
 		var xfIdx = reader.ReadUInt16();
 
-		unchecked
+		// the value is two bytes: the boolean or error code, then 0 for a boolean or 1 for an error.
+		// the record ends there, so reading more would run into the next record, or past the end
+		// of the buffer when this record is the last one loaded.
+		var code = reader.ReadByte();
+		var type = reader.ReadByte();
+		switch (type)
 		{
-			uint val = (uint)reader.ReadInt32();
-			var type = (val & 0xff00) >> 8;
-			var code = val & 0xff;
-			switch (type)
-			{
-				case 0: // boolean
-					SetRowData(colIdx, new FieldInfo(code != 0));
-					break;
-				case 1: // err
-					SetRowData(colIdx, new FieldInfo((ExcelErrorCode)code));
-					break;
-				default:
-					throw new InvalidDataException();
-			}
+			case 0: // boolean
+				SetRowData(colIdx, new FieldInfo(code != 0));
+				break;
+			case 1: // err
+				SetRowData(colIdx, new FieldInfo((ExcelErrorCode)code));
+				break;
+			default:
+				throw new InvalidDataException();
 		}
 	}
 
