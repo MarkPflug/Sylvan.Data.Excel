@@ -421,13 +421,13 @@ public abstract partial class ExcelDataReader : DbDataReader, IDisposable, IDbCo
 	{
 		for (int i = 0; i < this.columnSchema.Length; i++)
 		{
-			if (string.Compare(this.columnSchema[i].ColumnName, name, false) == 0)
+			if (string.Equals(this.columnSchema[i].ColumnName, name, StringComparison.Ordinal))
 				return i;
 		}
 
 		for (int i = 0; i < this.columnSchema.Length; i++)
 		{
-			if (string.Compare(this.columnSchema[i].ColumnName, name, true) == 0)
+			if (string.Equals(this.columnSchema[i].ColumnName, name, StringComparison.OrdinalIgnoreCase))
 				return i;
 		}
 		throw new ArgumentOutOfRangeException(nameof(name));
