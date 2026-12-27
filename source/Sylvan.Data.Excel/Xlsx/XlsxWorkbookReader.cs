@@ -905,27 +905,20 @@ sealed partial class XlsxWorkbookReader : ExcelDataReader
 	{
 		this.stringBuilder ??= new StringBuilder();
 
-		var empty = reader.IsEmptyElement;
 		string str = string.Empty;
-		if (empty)
-		{
-			reader.ReadEndElement();
-		}
-		else
+		if (!reader.IsEmptyElement)
 		{
 			var depth = reader.Depth;
 			int c = 0;
-			while (reader.Read() && reader.Depth > depth)
+			var hasNode = reader.Read();
+			while (hasNode && reader.Depth > depth)
 			{
-			start:
 				if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "rPh")
 				{
-					SkipSubtree(reader);
-					// after skipping the subtree, the reader will already be positioned on the next element
-					// so we need to avoid calling Read again.
-					goto start;
+					// SkipSubtree already advances to the next node, which may end this string.
+					hasNode = SkipSubtree(reader);
+					continue;
 				}
-				else
 				if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "t")
 				{
 					string? s = string.Empty;
@@ -972,6 +965,7 @@ sealed partial class XlsxWorkbookReader : ExcelDataReader
 					}
 					c++;
 				}
+				hasNode = reader.Read();
 			}
 			if (c > 1)
 			{
