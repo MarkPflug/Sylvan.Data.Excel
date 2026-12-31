@@ -335,6 +335,39 @@ public class CustomTests
 	}
 
 	[Fact]
+	public void SharedStringAfterPhoneticRun()
+	{
+		// No phoneticPr or whitespace between the last run and the next shared string.
+		const string sst =
+			"<sst><si><t>田中</t><rPh sb='0' eb='2'><t>タナカ</t></rPh></si>" +
+			"<si><t>C</t></si><si><t>D</t></si></sst>";
+
+		using var r = XlsxBuilder.Create(TestData.Phonetic, sst);
+		Assert.True(r.Read());
+		Assert.Equal("田中", r.GetString(0));
+		Assert.Equal("C", r.GetString(1));
+		Assert.Equal("D", r.GetString(2));
+	}
+
+	[Theory]
+	[InlineData("<si><t/></si>")]
+	[InlineData("<si/>")]
+	public void SharedStringAfterMultiplePhoneticRuns(string emptyString)
+	{
+		var sst =
+			"<sst><si><r><t>田</t></r><r><t>中</t></r>" +
+			"<rPh sb='0' eb='1'><t>タ</t></rPh><rPh sb='1' eb='2'><t>ナカ</t></rPh></si>" +
+			emptyString + "<si><t>D</t></si></sst>";
+
+		using var r = XlsxBuilder.Create(TestData.Phonetic, sst);
+		Assert.True(r.Read());
+		// Load the last string first, then read the cached entries.
+		Assert.Equal("D", r.GetString(2));
+		Assert.Equal("田中", r.GetString(0));
+		Assert.Equal("", r.GetString(1));
+	}
+
+	[Fact]
 	public void BadNumeric()
 	{
 		var reader = XlsxBuilder.Create(TestData.BadNumeric, opts: o => o.Schema = ExcelSchema.NoHeaders);
