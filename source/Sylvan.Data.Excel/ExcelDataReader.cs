@@ -69,6 +69,7 @@ public abstract partial class ExcelDataReader : DbDataReader, IDisposable, IDbCo
 	private protected readonly string? trueString;
 	private protected readonly string? falseString;
 
+	private readonly StringComparer? headerComparer;
 	private protected readonly CultureInfo culture;
 	readonly string? dateTimeFormat;
 
@@ -139,6 +140,7 @@ public abstract partial class ExcelDataReader : DbDataReader, IDisposable, IDbCo
 		this.trueString = options.TrueString;
 		this.falseString = options.FalseString;
 		this.culture = options.Culture;
+		this.headerComparer = options.HeaderComparer;
 		this.dateTimeFormat = options.DateTimeFormat;
 		this.ownsStream = options.OwnsStream;
 		this.ignoreEmptyTrailingRows = options.IgnoreEmptyTrailingRows;
@@ -419,16 +421,29 @@ public abstract partial class ExcelDataReader : DbDataReader, IDisposable, IDbCo
 	[MethodImpl(MethodImplOptions.NoInlining)]
 	int LookupOrdinal(string name)
 	{
-		for (int i = 0; i < this.columnSchema.Length; i++)
+		if (this.headerComparer != null)
 		{
-			if (string.Compare(this.columnSchema[i].ColumnName, name, false) == 0)
-				return i;
+			// if an explicit header comparer was provided
+			for (int i = 0; i < this.columnSchema.Length; i++)
+			{
+				if (headerComparer.Equals(this.columnSchema[i].ColumnName, name))
+					return i;
+			}
 		}
-
-		for (int i = 0; i < this.columnSchema.Length; i++)
+		else
 		{
-			if (string.Compare(this.columnSchema[i].ColumnName, name, true) == 0)
-				return i;
+			// otherwise use the culture, case-sensitive first, then case-insensitive
+			for (int i = 0; i < this.columnSchema.Length; i++)
+			{
+				if (string.Compare(this.columnSchema[i].ColumnName, name, false, culture) == 0)
+					return i;
+			}
+
+			for (int i = 0; i < this.columnSchema.Length; i++)
+			{
+				if (string.Compare(this.columnSchema[i].ColumnName, name, true, culture) == 0)
+					return i;
+			}
 		}
 		throw new ArgumentOutOfRangeException(nameof(name));
 	}
@@ -1014,7 +1029,7 @@ public abstract partial class ExcelDataReader : DbDataReader, IDisposable, IDbCo
 						return string.Empty;
 					case FormulaErrorHandling.Exception:
 					default:
-					throw GetError(ordinal);
+						throw GetError(ordinal);
 				}
 			case FieldType.Boolean:
 				var boolVal = GetBooleanValue(in fi, ordinal);
@@ -1089,7 +1104,7 @@ public abstract partial class ExcelDataReader : DbDataReader, IDisposable, IDbCo
 		return val.ToString(culture);
 	}
 
-	
+
 
 	/// <inheritdoc/>
 	public sealed override float GetFloat(int ordinal)

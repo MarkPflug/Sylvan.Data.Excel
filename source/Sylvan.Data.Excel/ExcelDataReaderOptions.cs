@@ -100,6 +100,12 @@ public sealed class ExcelDataReaderOptions
 	/// The culture to use when parsing values. 
 	/// This is only used when accessing and converting values stored as a string.
 	/// </summary>
+	public StringComparer? HeaderComparer { get; set; }
+
+	/// <summary>
+	/// The culture to use when parsing values. 
+	/// This is only used when accessing and converting values stored as a string.
+	/// </summary>
 	public CultureInfo Culture { get; set; }
 
 	/// <summary>
