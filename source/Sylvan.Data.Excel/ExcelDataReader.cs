@@ -793,7 +793,7 @@ public abstract partial class ExcelDataReader : DbDataReader, IDisposable, IDbCo
 		{
 			return fmt;
 		}
-		return null;
+		return ExcelFormat.GetLanguageFormat(idx);
 	}
 
 	private protected virtual ref readonly FieldInfo GetFieldValue(int ordinal)
@@ -1096,7 +1096,11 @@ public abstract partial class ExcelDataReader : DbDataReader, IDisposable, IDbCo
 		var fmtIdx = (uint)xfIdx >= this.xfMap.Length ? -1 : this.xfMap[xfIdx];
 		if (fmtIdx != -1)
 		{
-			if (formats.TryGetValue(fmtIdx, out var fmt))
+			if (!formats.TryGetValue(fmtIdx, out var fmt))
+			{
+				fmt = ExcelFormat.GetLanguageFormat(fmtIdx);
+			}
+			if (fmt != null)
 			{
 				return fmt.FormatValue(val, this.dateMode, culture);
 			}

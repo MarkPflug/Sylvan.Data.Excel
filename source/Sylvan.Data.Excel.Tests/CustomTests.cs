@@ -419,4 +419,60 @@ public class CustomTests
 		Assert.Equal(45678d, edr.GetDouble(0));
 		Assert.Equal(new DateTime(2029, 1, 22), edr.GetDateTime(0));
 	}
+
+	// A number in a cell that names its format by id only.
+	static ExcelDataReader NumberWithFormatId(int numFmtId, string value, IExcelSchemaProvider schema)
+	{
+		var sheet =
+			"<worksheet><sheetData><row r='1'><c r='A1' s='1'><v>" + value + "</v></c></row></sheetData></worksheet>";
+		var style =
+			"<styleSheet xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'>" +
+			"<cellXfs><xf numFmtId='0'/><xf numFmtId='" + numFmtId + "'/></cellXfs></styleSheet>";
+		return XlsxBuilder.Create(sheet, null, style, o => o.Schema = schema);
+	}
+
+	[Theory]
+	[InlineData(27)]
+	[InlineData(28)]
+	[InlineData(29)]
+	[InlineData(30)]
+	[InlineData(31)]
+	[InlineData(36)]
+	[InlineData(50)]
+	[InlineData(51)]
+	[InlineData(54)]
+	[InlineData(57)]
+	[InlineData(58)]
+	public void LanguageDateFormat(int numFmtId)
+	{
+		// Chinese, Japanese and Korean Excel save these date formats without a numFmt element.
+		using var r = NumberWithFormatId(numFmtId, "45000", ExcelSchema.NoHeaders);
+		Assert.True(r.Read());
+		Assert.Equal(FormatKind.Date, r.GetFormat(0)?.Kind);
+		Assert.Equal("2023-03-15", r.GetString(0));
+	}
+
+	[Theory]
+	[InlineData(27)]
+	[InlineData(31)]
+	[InlineData(58)]
+	public void LanguageDateFormatDynamic(int numFmtId)
+	{
+		using var r = NumberWithFormatId(numFmtId, "45000.25", ExcelSchema.DynamicNoHeaders);
+		Assert.True(r.Read());
+		Assert.Equal(new DateTime(2023, 3, 15, 6, 0, 0), r.GetValue(0));
+	}
+
+	[Theory]
+	[InlineData(32)]
+	[InlineData(33)]
+	public void LanguageTimeFormat(int numFmtId)
+	{
+		using var r = NumberWithFormatId(numFmtId, "0.75", ExcelSchema.DynamicNoHeaders);
+		Assert.True(r.Read());
+		Assert.Equal(FormatKind.Time, r.GetFormat(0)?.Kind);
+		Assert.Equal("18:00:00", r.GetString(0));
+		Assert.Equal(TimeSpan.FromHours(18), r.GetTimeSpan(0));
+		Assert.Equal(TimeSpan.FromHours(18), r.GetValue(0));
+	}
 }

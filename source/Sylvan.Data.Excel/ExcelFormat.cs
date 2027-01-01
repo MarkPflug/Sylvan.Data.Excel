@@ -46,6 +46,39 @@ public sealed class ExcelFormat
 		return dict;
 	}
 
+	static readonly ExcelFormat LanguageDate = new ExcelFormat("m/d/yy", FormatKind.Date);
+	static readonly ExcelFormat LanguageTime = new ExcelFormat("h:mm", FormatKind.Time);
+	static readonly ExcelFormat LanguageTimeSeconds = new ExcelFormat("h:mm:ss", FormatKind.Time);
+
+	// Chinese, Japanese and Korean Excel save some date and time formats as an id
+	// with no format string. ECMA-376 part 1, 18.8.30 lists them. The string depends
+	// on the language, so a format that the file defines for the same id comes first.
+	// 34, 35, 52, 53, 55 and 56 are a date in some languages and a time in others,
+	// so they are left as they were.
+	internal static ExcelFormat? GetLanguageFormat(int id)
+	{
+		switch (id)
+		{
+			case 27:
+			case 28:
+			case 29:
+			case 30:
+			case 31:
+			case 36:
+			case 50:
+			case 51:
+			case 54:
+			case 57:
+			case 58:
+				return LanguageDate;
+			case 32:
+				return LanguageTime;
+			case 33:
+				return LanguageTimeSeconds;
+		}
+		return null;
+	}
+
 	static FormatKind DetermineKind(string spec)
 	{
 		// TODO: this whole function could use some cleanup/rework.
