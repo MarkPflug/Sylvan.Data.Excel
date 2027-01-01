@@ -2097,6 +2097,27 @@ public sealed class XlsTests : XlsxTests
 	private protected override string FileExtension => ".xls";
 
 	public override ExcelWorkbookType WorkbookType => ExcelWorkbookType.Excel;
+
+	[Fact]
+	public void BoolErrBufferEnd()
+	{
+		// A2 holds 0.5, then A3:A5800 hold TRUE/FALSE (TRUE on every third row), saved by Excel.
+		// One BoolErr record ends exactly at the end of the reader's buffer, which used to throw
+		// IndexOutOfRangeException because the record's value was read as 4 bytes instead of 2.
+		using var edr = ExcelDataReader.Create(GetFile(), new ExcelDataReaderOptions { Schema = ExcelSchema.NoHeaders });
+		Assert.True(edr.Read());
+		Assert.True(edr.Read());
+		Assert.Equal(0.5, edr.GetDouble(0));
+		int rows = 0, trues = 0;
+		while (edr.Read())
+		{
+			Assert.Equal(ExcelDataType.Boolean, edr.GetExcelDataType(0));
+			if (edr.GetBoolean(0)) trues++;
+			rows++;
+		}
+		Assert.Equal(5798, rows);
+		Assert.Equal(1933, trues);
+	}
 }
 
 public sealed class XlsbTests : XlsxTests
